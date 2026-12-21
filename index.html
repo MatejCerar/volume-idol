@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Volume Idol</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0d0b1a;--panel:#1a1630;--ink:#f3f0ff;--dim:#8c84b8;--p1:#ff4fa3;--p2:#4fb3ff;--both:#ffd34f;--ok:#4fffa0;--bad:#ff5a5a}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(ellipse at top,#2a1a55,var(--bg) 60%);color:var(--ink);min-height:100vh}
+main{max-width:980px;margin:0 auto;padding:24px}
+h1{font-size:44px;margin:0 0 4px;letter-spacing:2px;background:linear-gradient(90deg,var(--p1),var(--both),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--dim);margin:0 0 20px}
+.screen{display:none;background:var(--panel);border-radius:16px;padding:24px;box-shadow:0 10px 40px #0008}
+.screen.on{display:block}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 22px;background:var(--p1);color:#fff;cursor:pointer;margin:6px 6px 0 0}
+button.alt{background:#2e2852}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.seg button{background:#2e2852}.seg button.sel{background:var(--p2)}
+input[type=text]{font:inherit;padding:10px;border-radius:8px;border:1px solid #3a3366;background:#0f0c22;color:var(--ink);width:160px}
+label{color:var(--dim);font-size:14px}
+#wheel{display:block;margin:10px auto;max-width:100%}
+.card{background:#0f0c22;border-radius:12px;padding:16px;margin-top:14px}
+#ytpick{display:none;margin:10px 0}
+#ytpick input{width:100%;margin:8px 0}
+#ytstatus{font-size:13px;min-height:18px}
+#ytbox{display:none;max-width:560px;margin:0 auto 12px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+#ytbox iframe,#ytp{width:100%;height:100%;border:0}
+#stage{position:relative}
+#bars{width:100%;height:280px;background:#0a0818;border-radius:12px;display:block}
+#rate{position:absolute;top:18px;right:24px;font-size:40px;font-weight:900;opacity:0;pointer-events:none;text-shadow:0 0 18px currentColor}
+#rate.pop{animation:pop .7s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.5)}20%{opacity:1;transform:scale(1.25)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-20px)}}
+#combo{position:absolute;top:70px;right:24px;font-size:20px;font-weight:800;color:var(--both)}
+#tuner{position:relative;height:34px;background:linear-gradient(90deg,#ff5a5a33,#ffd34f33 30%,#4fffa055 45%,#4fffa055 55%,#ffd34f33 70%,#ff5a5a33);border-radius:8px;margin-top:12px}
+#tuner::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#fff8}
+#needle{position:absolute;top:3px;bottom:3px;width:6px;margin-left:-3px;left:50%;background:#fff;border-radius:3px;transition:left .08s linear,background .1s}
+#tlabel{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 10px;font-size:12px;color:var(--dim);pointer-events:none}
+#lyric{font-size:30px;font-weight:700;min-height:44px;margin-top:14px;text-align:center}
+#lyric .done{color:var(--ok)}#lyric .cur{text-decoration:underline;color:#fff}#lyric .todo{color:#5f5888}
+#next{color:#5f5888;text-align:center;min-height:24px}
+#who{text-align:center;font-weight:700;min-height:22px}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+.hud div{background:#0f0c22;border-radius:10px;padding:10px;text-align:center}
+.hud b{display:block;font-size:26px}
+.hud span{color:var(--dim);font-size:12px;text-transform:uppercase}
+#breath{height:10px;background:#0f0c22;border-radius:5px;overflow:hidden;margin-top:12px}
+#breath i{display:block;height:100%;width:100%;background:var(--ok)}
+#overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:#0d0b1ae8;border-radius:12px;text-align:center;font-size:42px;font-weight:900}
+#overlay small{font-size:18px;color:var(--dim);font-weight:400;margin-top:8px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+td,th{padding:8px;border-bottom:1px solid #2e2852;text-align:left}
+.big{font-size:96px;font-weight:900;text-align:center;line-height:1}
+.claps{font-size:64px;font-weight:900;text-align:center}
+#clapbar{height:22px;background:#0f0c22;border-radius:11px;overflow:hidden}
+#clapbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--p1),var(--both))}
+#osvol{height:16px;background:#0f0c22;border-radius:8px;overflow:hidden;margin:16px 0}
+#osvol i{display:block;height:100%;background:var(--ok)}
+.verdict{font-size:22px;font-style:italic;text-align:center;margin:14px 0}
+.small{font-size:13px;color:var(--dim)}
+#level{height:6px;background:#0f0c22;border-radius:3px;overflow:hidden;width:200px}
+#level i{display:block;height:100%;width:0;background:var(--p2)}
+@media(max-width:600px){.hud{grid-template-columns:repeat(2,1fr)}h1{font-size:32px}.big{font-size:64px}}
+</style>
+</head>
+<body>
+<main>
+<h1>VOLUME IDOL</h1>
+<p class="sub">The only volume control that requires a vocal coach. Current volume: <b id="curvol">15</b>%</p>
+
+<section id="s-start" class="screen on">
+<h2>Before you begin</h2>
+<p>To change the volume you sing a randomly chosen song. The higher you sing, the louder it gets. Hitting the notes earns an accuracy bonus. Stop making sound for more than 1.5 seconds and the song restarts. Breathing is optional.</p>
+<p>When you finish, the audience has to give you a standing ovation: one clap per volume percent.</p>
+<p class="small">Use headphones. The backing track plays at your current volume, naturally. The YouTube meme song only works when the page is served over https or localhost, not opened as a file.</p>
+<div class="row">
+<div><label>Mode</label><div class="seg" id="mode"><button data-m="solo" class="sel">Solo</button><button data-m="duet">Duet</button></div></div>
+<div><label for="n1">Singer 1</label><br><input type="text" id="n1" value="Singer 1"></div>
+<div id="n2wrap" style="display:none"><label for="n2">Singer 2</label><br><input type="text" id="n2" value="Singer 2"></div>
+</div>
+<div class="row" style="margin-top:14px">
+<div><label for="sens">Mic sensitivity</label><br><input type="range" id="sens" min="1" max="100" value="60"></div>
+<div><label for="csens">Clap sensitivity</label><br><input type="range" id="csens" min="1" max="100" value="55"></div>
+<div><label>Mic level</label><div id="level"><i></i></div></div>
+</div>
+<button id="go">Enable microphone and spin the wheel</button>
+</section>
+
+<section id="s-wheel" class="screen">
+<canvas id="wheel" width="460" height="460"></canvas>
+<div style="text-align:center"><button id="spin">SPIN</button></div>
+<div class="card" id="songcard" style="display:none">
+<h2 id="stitle" style="margin:0"></h2>
+<p id="sdesc" class="small"></p>
+<div id="ytpick">
+<span class="small">Plays the classic meme video by default. Paste a different YouTube link to swap it.</span>
+<input type="text" id="yturl" placeholder="https://www.youtube.com/watch?v=...">
+<div id="ytstatus"></div>
+</div>
+<button id="sing">Sing it</button><button class="alt" id="respin">Spin again (coward)</button>
+</div>
+</section>
+
+<section id="s-sing" class="screen">
+<div id="ytbox"><div id="ytp"></div></div>
+<div id="stage">
+<canvas id="bars" width="930" height="280"></canvas>
+<div id="rate"></div>
+<div id="combo"></div>
+<div id="overlay"></div>
+</div>
+<div id="tuner"><div id="needle"></div><div id="tlabel"><span>flat</span><span id="tnote"></span><span>sharp</span></div></div>
+<div id="who"></div>
+<div id="lyric"></div>
+<div id="next"></div>
+<div id="breath"><i></i></div>
+<div class="hud">
+<div><b id="h-note">-</b><span>Your note</span></div>
+<div><b id="h-vol">-</b><span>Volume so far</span></div>
+<div><b id="h-combo">0</b><span>Best combo</span></div>
+<div><b id="h-restarts">0</b><span>Breathing restarts</span></div>
+</div>
+<button class="alt" id="quit">Give up (volume unchanged)</button>
+</section>
+
+<section id="s-result" class="screen">
+<h2>The verdict</h2>
+<div class="big" id="r-vol"></div>
+<div class="verdict" id="r-verdict"></div>
+<table id="r-table"></table>
+<button id="ovation">Request a standing ovation</button><button class="alt" id="retry">Sing again</button>
+</section>
+
+<section id="s-ovation" class="screen">
+<h2>Standing ovation required</h2>
+<p>Clap <b id="o-need"></b> times to confirm your new volume. If the audience goes quiet for 4 seconds they lose interest and you start over.</p>
+<div class="claps"><span id="o-count">0</span> / <span id="o-need2"></span></div>
+<div id="clapbar"><i></i></div>
+<div class="verdict" id="o-msg">Waiting for applause...</div>
+</section>
+
+<section id="s-done" class="screen">
+<h2>Volume applied</h2>
+<div class="big" id="d-vol"></div>
+<div id="osvol"><i></i></div>
+<div class="verdict" id="d-msg"></div>
+<button id="test">Play test sound</button><button class="alt" id="again">Change volume again</button>
+</section>
+</main>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+// Song format: lines of "NOTE/BEATS/syllable" tokens. Empty syllable = held note. p: duet singer (1, 2, 0 = both), x: tempo multiplier, k: semitone transpose.
+const SONGS = [
+  {title: "Twinkle Twinkle Little Star", bpm: 100, desc: "A gentle classic. Sits right in the middle, so enjoy your medium volume.", lines: [
+    {t: "C4/1/Twin- C4/1/kle G4/1/twin- G4/1/kle A4/1/lit- A4/1/tle G4/2/star,"},
+    {t: "F4/1/how F4/1/I E4/1/won- E4/1/der D4/1/what D4/1/you C4/2/are."},
+    {t: "G4/1/Up G4/1/a- F4/1/bove F4/1/the E4/1/world E4/1/so D4/2/high,"},
+    {t: "G4/1/like G4/1/a F4/1/dia- F4/1/mond E4/1/in E4/1/the D4/2/sky."},
+    {t: "C4/1/Twin- C4/1/kle G4/1/twin- G4/1/kle A4/1/lit- A4/1/tle G4/2/star,"},
+    {t: "F4/1/how F4/1/I E4/1/won- E4/1/der D4/1/what D4/1/you C4/2/are."}]},
+  {title: "Row Row Row Your Boat (Turbo)", bpm: 110, desc: "Sung twice. The second time is 60% faster. Good luck breathing, not that you are allowed to.", lines: [
+    {t: "C4/1.5/Row, C4/1.5/row, C4/1/row D4/.5/your E4/1.5/boat"},
+    {t: "E4/1/gent- D4/.5/ly E4/1/down F4/.5/the G4/3/stream."},
+    {t: "C5/.5/Mer- C5/.5/ri- C5/.5/ly, G4/.5/mer- G4/.5/ri- G4/.5/ly, E4/.5/mer- E4/.5/ri- E4/.5/ly, C4/.5/mer- C4/.5/ri- C4/.5/ly,"},
+    {t: "G4/1/life F4/.5/is E4/1/but D4/.5/a C4/3/dream."},
+    {t: "C4/1.5/Row, C4/1.5/row, C4/1/row D4/.5/your E4/1.5/boat", x: 1.6},
+    {t: "E4/1/gent- D4/.5/ly E4/1/down F4/.5/the G4/3/stream.", x: 1.6},
+    {t: "C5/.5/Mer- C5/.5/ri- C5/.5/ly, G4/.5/mer- G4/.5/ri- G4/.5/ly, E4/.5/mer- E4/.5/ri- E4/.5/ly, C4/.5/mer- C4/.5/ri- C4/.5/ly,", x: 1.6},
+    {t: "G4/1/life F4/.5/is E4/1/but D4/.5/a C4/3/dream.", x: 1.6}]},
+  {title: "Happy Birthday, Dear Volume", bpm: 110, desc: "Celebrate the birthday of your volume. That big jump in line 3 is where the loudness lives.", lines: [
+    {t: "G4/.75/Hap- G4/.25/py A4/1/birth- G4/1/day C5/1/to B4/2/you,"},
+    {t: "G4/.75/hap- G4/.25/py A4/1/birth- G4/1/day D5/1/to C5/2/you,"},
+    {t: "G4/.75/hap- G4/.25/py G5/1/birth- E5/1/day C5/1/dear B4/1/Vol- A4/2/ume,"},
+    {t: "F5/.75/hap- F5/.25/py E5/1/birth- C5/1/day D5/1/to C5/2/you!"}]},
+  {title: "Ode to Joy (in German)", bpm: 120, desc: "Beethoven and Schiller, 1824. Pronunciation is not scored. Pitch very much is.", lines: [
+    {t: "E4/1/Freu- E4/1/de, F4/1/schö- G4/1/ner G4/1/Göt- F4/1/ter- E4/1/fun- D4/1/ken, C4/1/Toch- C4/1/ter D4/1/aus E4/1/E- E4/1.5/ly- D4/.5/si- D4/2/um,"},
+    {t: "E4/1/wir E4/1/be- F4/1/tre- G4/1/ten G4/1/feu- F4/1/er- E4/1/trun- D4/1/ken, C4/1/Himm- C4/1/li- D4/1/sche, E4/1/dein D4/1.5/Hei- C4/.5/lig- C4/2/tum!"},
+    {t: "D4/1/Dei- D4/1/ne E4/1/Zau- C4/1/ber D4/1/bin- E4/.5/den F4/.5/ E4/1/wie- C4/1/der, D4/1/was E4/.5/die F4/.5/ E4/1/Mo- D4/1/de C4/1/streng D4/1/ge- G3/2/teilt;"},
+    {t: "E4/1/al- E4/1/le F4/1/Men- G4/1/schen G4/1/wer- F4/1/den E4/1/Brü- D4/1/der, C4/1/wo C4/1/dein D4/1/sanf- E4/1/ter D4/1.5/Flü- C4/.5/gel C4/2/weilt."}]},
+  {title: "Frère Jacques (Key Change Edition)", bpm: 120, desc: "Sung twice. The second time jumps up a fourth, like every 90s ballad.", lines: [
+    {t: "C4/1/Are D4/1/you E4/1/sleep- C4/1/ing, C4/1/are D4/1/you E4/1/sleep- C4/1/ing,"},
+    {t: "E4/1/Bro- F4/1/ther G4/2/John? E4/1/Bro- F4/1/ther G4/2/John?"},
+    {t: "G4/.5/Morn- A4/.5/ing G4/.5/bells F4/.5/are E4/1/ring- C4/1/ing, G4/.5/morn- A4/.5/ing G4/.5/bells F4/.5/are E4/1/ring- C4/1/ing,"},
+    {t: "C4/1/ding G3/1/dang C4/2/dong, C4/1/ding G3/1/dang C4/2/dong."},
+    {t: "C4/1/Are D4/1/you E4/1/sleep- C4/1/ing, C4/1/are D4/1/you E4/1/sleep- C4/1/ing,", k: 5},
+    {t: "E4/1/Bro- F4/1/ther G4/2/John? E4/1/Bro- F4/1/ther G4/2/John?", k: 5},
+    {t: "G4/.5/Morn- A4/.5/ing G4/.5/bells F4/.5/are E4/1/ring- C4/1/ing, G4/.5/morn- A4/.5/ing G4/.5/bells F4/.5/are E4/1/ring- C4/1/ing,", k: 5},
+    {t: "C4/1/ding G3/1/dang C4/2/dong, C4/1/ding G3/1/dang C4/2/dong.", k: 5}]},
+  {title: "Mary Had a Little Lamb (Turbo)", bpm: 120, desc: "Only five notes, all of them low-ish. Verse two is 40% faster.", lines: [
+    {t: "E4/1/Ma- D4/1/ry C4/1/had D4/1/a E4/1/lit- E4/1/tle E4/2/lamb, D4/1/lit- D4/1/tle D4/2/lamb, E4/1/lit- G4/1/tle G4/2/lamb,"},
+    {t: "E4/1/Ma- D4/1/ry C4/1/had D4/1/a E4/1/lit- E4/1/tle E4/1/lamb, E4/1/its D4/1/fleece D4/1/was E4/1/white D4/1/as C4/4/snow."},
+    {t: "E4/1/Ev- D4/1/ery- C4/1/where D4/1/that E4/1/Ma- E4/1/ry E4/2/went, D4/1/Ma- D4/1/ry D4/2/went, E4/1/Ma- G4/1/ry G4/2/went,", x: 1.4},
+    {t: "E4/1/ev- D4/1/ery- C4/1/where D4/1/that E4/1/Ma- E4/1/ry E4/1/went, E4/1/the D4/1/lamb D4/1/was E4/1/sure D4/1/to C4/4/go.", x: 1.4}]},
+  {title: "THE MEME SONG (YouTube)", yt: "dQw4w9WgXcQ", desc: "An internet-famous music video. You know the one. Sing along with the video. No note bars here, so the tuner judges whether you are on any note at all."},
+];
+
+const COLORS = ["#ff4fa3", "#4fb3ff", "#ffd34f", "#9b6bff", "#4fffa0", "#ff8a3d", "#3de0ff"];
+const NOTE = {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11};
+const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const LOW = 43, HIGH = 81, BONUS_MAX = 20, SILENCE_MS = 1500, BORED_MS = 4000, SWITCH_S = 15;
+const $ = (id) => document.getElementById(id);
+const store = {
+    get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+};
+
+const midiOf = (s) => {
+    const m = /^([A-G])(#|b)?(-?\d)$/.exec(s);
+    return 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0);
+};
+const nameOf = (m) => { const r = Math.round(m); return NAMES[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1); };
+const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const heightPct = (mean) => clamp((mean - LOW) / (HIGH - LOW) * 100, 0, 100);
+const syl = (s) => (s.endsWith("-") ? s.slice(0, -1) : s ? s + " " : "");
+
+const S = {mode: "solo", vol: +store.get("vi_vol", 15), song: null, ac: null, an: null, buf: null, restarts: 0, run: null, wheelAngle: 0, player: null, playerReady: false};
+
+function show(id) { document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id)); }
+function setVol(v) { S.vol = v; store.set("vi_vol", v); $("curvol").textContent = v; }
+setVol(S.vol);
+
+$("mode").onclick = (e) => {
+    const m = e.target.dataset.m;
+    if (!m) return;
+    S.mode = m;
+    [...$("mode").children].forEach((b) => b.classList.toggle("sel", b.dataset.m === m));
+    $("n2wrap").style.display = m === "duet" ? "" : "none";
+};
+
+const micThr = () => 0.002 + (100 - +$("sens").value) / 100 * 0.05;
+const clapThr = () => 0.08 + (100 - +$("csens").value) / 100 * 0.6;
+
+async function initAudio() {
+    if (S.ac) return;
+    S.ac = new AudioContext();
+    const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: false, autoGainControl: false}});
+    S.an = S.ac.createAnalyser();
+    S.an.fftSize = 2048;
+    S.ac.createMediaStreamSource(stream).connect(S.an);
+    S.buf = new Float32Array(S.an.fftSize);
+    setInterval(levelMeter, 60);
+}
+
+function levelMeter() {
+    if (!$("s-start").classList.contains("on")) return;
+    S.an.getFloatTimeDomainData(S.buf);
+    let r = 0;
+    for (const v of S.buf) r += v * v;
+    r = Math.sqrt(r / S.buf.length);
+    $("level").firstChild.style.width = clamp(r * 800, 0, 100) + "%";
+    $("level").firstChild.style.background = r > micThr() ? "var(--ok)" : "var(--p2)";
+}
+
+function detect() {
+    const b = S.buf, n = b.length, sr = S.ac.sampleRate;
+    S.an.getFloatTimeDomainData(b);
+    let e = 0;
+    for (const v of b) e += v * v;
+    e /= n;
+    const rms = Math.sqrt(e);
+    if (rms < micThr()) return [rms, 0];
+    const lo = Math.floor(sr / 1100), hi = Math.min(Math.floor(sr / 70), n >> 1);
+    const c = new Float32Array(hi + 2);
+    let best = 0;
+    for (let l = lo; l <= hi + 1; l++) {
+        let s = 0;
+        for (let i = 0; i < n - l; i++) s += b[i] * b[i + l];
+        c[l] = s / (n - l);
+        if (l <= hi && c[l] > best) best = c[l];
+    }
+    if (best / e < 0.45) return [rms, 0];
+    for (let l = lo + 1; l <= hi; l++) {
+        if (c[l] > 0.86 * best && c[l] >= c[l - 1] && c[l] >= c[l + 1]) {
+            const a = c[l - 1], m = c[l], z = c[l + 1], d = a - 2 * m + z;
+            return [rms, sr / (d ? l + (a - z) / (2 * d) : l)];
+        }
+    }
+    return [rms, 0];
+}
+
+function drawWheel() {
+    const g = $("wheel").getContext("2d"), r = 210, cx = 230, cy = 230, n = SONGS.length, seg = 2 * Math.PI / n;
+    g.clearRect(0, 0, 460, 460);
+    SONGS.forEach((s, i) => {
+        const a = S.wheelAngle + i * seg;
+        g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r, a, a + seg); g.closePath();
+        g.fillStyle = COLORS[i % COLORS.length]; g.fill();
+        g.save(); g.translate(cx, cy); g.rotate(a + seg / 2);
+        g.fillStyle = "#0d0b1a"; g.font = "bold 12px system-ui"; g.textAlign = "right";
+        g.fillText(s.title.length > 27 ? s.title.slice(0, 26) + "." : s.title, r - 12, 5);
+        g.restore();
+    });
+    g.beginPath(); g.arc(cx, cy, 26, 0, 7); g.fillStyle = "#1a1630"; g.fill();
+    g.beginPath(); g.moveTo(cx - 14, 4); g.lineTo(cx + 14, 4); g.lineTo(cx, 34); g.closePath();
+    g.fillStyle = "#fff"; g.fill();
+}
+
+function spin() {
+    $("spin").disabled = true;
+    $("songcard").style.display = "none";
+    const start = S.wheelAngle, total = 6 * Math.PI + Math.random() * 2 * Math.PI, dur = 4200, t0 = performance.now();
+    const tick = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        S.wheelAngle = start + total * (1 - Math.pow(1 - p, 3));
+        drawWheel();
+        if (p < 1) return requestAnimationFrame(tick);
+        const n = SONGS.length, seg = 2 * Math.PI / n;
+        const at = ((-Math.PI / 2 - S.wheelAngle) % (2 * Math.PI) + 4 * Math.PI) % (2 * Math.PI);
+        S.song = SONGS[Math.floor(at / seg) % n];
+        $("stitle").textContent = S.song.title;
+        $("sdesc").textContent = S.song.desc + (S.mode !== "duet" ? "" : S.song.yt ? " Duet mode: singers swap every 15 seconds." : " Duet mode: singers alternate lines, colour-coded.");
+        $("ytpick").style.display = S.song.yt ? "" : "none";
+        if (S.song.yt) $("yturl").value = store.get("vi_yt", "");
+        checkYt();
+        $("songcard").style.display = "";
+        $("spin").disabled = false;
+    };
+    requestAnimationFrame(tick);
+}
+
+const ytId = (u) => {
+    const m = /(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/.exec(u) || /^\s*([\w-]{11})\s*$/.exec(u);
+    return m && m[1];
+};
+const ytStart = (u) => { const m = /[?&#](?:t|start)=(\d+)/.exec(u); return m ? +m[1] : 0; };
+
+function checkYt(msg) {
+    if (!S.song || !S.song.yt) { $("sing").disabled = false; return; }
+    const u = $("yturl").value.trim(), bad = u && !ytId(u);
+    $("sing").disabled = !!bad;
+    $("ytstatus").style.color = msg || bad ? "var(--bad)" : "var(--ok)";
+    $("ytstatus").textContent = msg || (bad ? "That does not look like a YouTube link." : u ? "Custom video locked in." : "Default meme video locked in. No backing out now.");
+}
+$("yturl").oninput = () => { store.set("vi_yt", $("yturl").value.trim()); checkYt(); };
+
+function build(song) {
+    const ev = [], lines = [];
+    let t = 0;
+    song.lines.forEach((L, li) => {
+        const p = S.mode === "duet" ? (L.p ?? (li % 2 ? 2 : 1)) : 1;
+        const spb = 60 / (song.bpm * (L.x || 1));
+        const notes = L.t.trim().split(/\s+/).map((tok) => {
+            const [n, b, s = ""] = tok.split("/");
+            const e = {m: n === "R" ? 0 : midiOf(n) + (L.k || 0), t, d: +b * spb, s, li, p, i: ev.length};
+            t += e.d;
+            ev.push(e);
+            return e;
+        });
+        lines.push({notes, p});
+    });
+    return {ev, lines, T: t};
+}
+
+const blankStats = () => ({1: {sum: 0, n: 0, cor: 0, tot: 0}, 2: {sum: 0, n: 0, cor: 0, tot: 0}});
+
+function scoreOf(st) {
+    const acc = st.tot ? st.cor / st.tot : 0;
+    return {h: st.n ? heightPct(st.sum / st.n) : 0, acc, bonus: Math.round(acc * BONUS_MAX), mean: st.n ? st.sum / st.n : 0};
+}
+
+function totals(stats) {
+    const sc = (S.mode === "duet" ? [1, 2] : [1]).map((p) => scoreOf(stats[p]));
+    const h = sc.reduce((a, s) => a + s.h, 0) / sc.length;
+    const bonus = Math.round(sc.reduce((a, s) => a + s.bonus, 0) / sc.length);
+    return {sc, h, bonus, final: Math.min(100, Math.round(h) + bonus)};
+}
+
+function playNote(dest, f, t, d, type = "triangle", amp = 0.25) {
+    const o = S.ac.createOscillator(), g = S.ac.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(amp, t + 0.02);
+    g.gain.setValueAtTime(amp, t + Math.max(0.03, d - 0.06));
+    g.gain.linearRampToValueAtTime(0, t + d);
+    o.connect(g).connect(dest);
+    o.start(t); o.stop(t + d + 0.05);
+}
+
+function kick(dest, t) {
+    const o = S.ac.createOscillator(), g = S.ac.createGain();
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+    g.gain.setValueAtTime(0.5, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    o.connect(g).connect(dest);
+    o.start(t); o.stop(t + 0.2);
+}
+
+function newRun(extra) {
+    return {stats: blankStats(), lastSound: performance.now(), trail: [], live: null, done: false, combo: 0, best: 0, agg: {n: 0, ok: 0, perf: 0}, aggKey: -1, ...extra};
+}
+
+function startSong() {
+    stopSong();
+    $("ytbox").style.display = "none";
+    $("rate").className = "";
+    $("combo").textContent = "";
+    $("h-combo").textContent = 0;
+    if (S.song.yt) return startYt();
+    const data = build(S.song), ac = S.ac, t0 = ac.currentTime + 3;
+    const master = ac.createGain();
+    master.gain.value = S.vol / 100 * 0.6;
+    master.connect(ac.destination);
+    [3, 2, 1].forEach((k) => playNote(master, 1760, t0 - k, 0.08, "square", 0.15));
+    data.ev.forEach((e) => e.m && playNote(master, hz(e.m), t0 + e.t, e.d * 0.95));
+    for (let b = 0; b < data.T; b += 60 / S.song.bpm) kick(master, t0 + b);
+    S.run = newRun({...data, t0, master});
+    S.run.timer = setInterval(analyse, 40);
+    overlay("");
+    requestAnimationFrame(render);
+}
+
+function startYt() {
+    const u = store.get("vi_yt", ""), id = ytId(u) || S.song.yt, start = ytStart(u);
+    $("ytbox").style.display = "";
+    S.run = newRun({yt: true, playing: false, playStart: 0, singer: 1});
+    if (!window.YT || !YT.Player) { overlay("YouTube did not load<small>Serve this page over https or localhost, not as a file, and check your connection.</small>"); return; }
+    if (S.player && S.playerReady) { S.player.setVolume(S.vol); S.player.unMute(); S.player.loadVideoById({videoId: id, startSeconds: start}); }
+    else if (!S.player) {
+        S.player = new YT.Player("ytp", {
+            videoId: id,
+            playerVars: {start, autoplay: 1, controls: 0, disablekb: 1, rel: 0, playsinline: 1},
+            events: {
+                onReady: (e) => { S.playerReady = true; e.target.setVolume(S.vol); e.target.playVideo(); },
+                onStateChange: ytState,
+                onError: ytErr,
+            },
+        });
+    }
+    S.run.timer = setInterval(analyse, 40);
+    overlay("");
+    requestAnimationFrame(render);
+}
+
+function ytState(e) {
+    const R = S.run;
+    if (!R || !R.yt || R.done) return;
+    if (e.data === YT.PlayerState.PLAYING && !R.playing) { R.playing = true; R.playStart = R.lastSound = performance.now(); }
+    if (e.data === YT.PlayerState.ENDED) finish();
+}
+
+function ytErr(e) {
+    stopSong();
+    show("s-wheel");
+    $("songcard").style.display = "";
+    checkYt(`YouTube refused to play this one (error ${e.data}). It may block embedding, or the page is opened as a file. Paste a different video or serve the page over https.`);
+}
+
+function stopSong() {
+    if (!S.run) return;
+    clearInterval(S.run.timer);
+    if (S.run.master) S.run.master.disconnect();
+    if (S.run.yt && S.player && S.playerReady) S.player.pauseVideo();
+    S.run.done = true;
+}
+
+function overlay(html) {
+    const o = $("overlay");
+    o.innerHTML = html;
+    o.style.display = html ? "flex" : "none";
+}
+
+function breath() {
+    const quiet = performance.now() - S.run.lastSound;
+    $("breath").firstChild.style.width = clamp(100 - quiet / SILENCE_MS * 100, 0, 100) + "%";
+    $("breath").firstChild.style.background = quiet > 700 ? "var(--bad)" : "var(--ok)";
+    return quiet > SILENCE_MS;
+}
+
+function rate(label) {
+    const R = S.run, el = $("rate");
+    const colors = {PERFECT: "var(--ok)", GOOD: "var(--both)", MISS: "var(--bad)", "OFF-KEY": "var(--bad)"};
+    if (label === "MISS" || label === "OFF-KEY") R.combo = 0;
+    else { R.combo++; R.best = Math.max(R.best, R.combo); }
+    el.textContent = label;
+    el.style.color = colors[label];
+    el.className = "";
+    void el.offsetWidth;
+    el.className = "pop";
+    $("combo").textContent = R.combo > 1 ? `x${R.combo} COMBO` : "";
+    $("h-combo").textContent = R.best;
+}
+
+function judge() {
+    const a = S.run.agg;
+    if (a.n >= 2) rate(a.perf / a.n >= 0.6 ? "PERFECT" : a.ok / a.n >= 0.5 ? "GOOD" : S.run.yt ? "OFF-KEY" : "MISS");
+    else if (!S.run.yt) rate("MISS");
+    S.run.agg = {n: 0, ok: 0, perf: 0};
+}
+
+function tuner(cents, label) {
+    const n = $("needle");
+    if (cents === null) { n.style.background = "#5f5888"; $("tnote").textContent = ""; return; }
+    const c = clamp(cents, -50, 50), a = Math.abs(cents);
+    n.style.left = 50 + c + "%";
+    n.style.background = a <= 15 ? "var(--ok)" : a <= 50 ? "var(--both)" : "var(--bad)";
+    $("tnote").textContent = label;
+}
+
+function analyse() {
+    const R = S.run;
+    if (R.yt) return analyseYt();
+    const now = S.ac.currentTime - R.t0, [rms, f] = detect();
+    if (now < 0 || rms > micThr()) R.lastSound = performance.now();
+    if (now >= 0 && breath()) return restart();
+    if (now > R.T + 0.3) return finish();
+    const e = R.ev.find((x) => now >= x.t && now < x.t + x.d);
+    const key = e && e.m ? e.i : -1;
+    if (key !== R.aggKey) { if (R.aggKey >= 0) judge(); R.aggKey = key; }
+    const m = f ? 69 + 12 * Math.log2(f / 440) : 0;
+    R.live = {m};
+    if (!e || !e.m) { tuner(null); return; }
+    let ok = false;
+    if (f) {
+        const diff = ((m - e.m) % 12 + 18) % 12 - 6;
+        ok = Math.abs(diff) <= 1;
+        R.agg.n++;
+        if (ok) R.agg.ok++;
+        if (Math.abs(diff) <= 0.5) R.agg.perf++;
+        R.trail.push({t: now, m: e.m + diff, ok});
+        tuner(diff * 100, `${nameOf(m)} vs ${nameOf(e.m)}`);
+    } else tuner(null);
+    (e.p === 0 ? [1, 2] : [e.p]).forEach((p) => {
+        const st = R.stats[p];
+        st.tot++;
+        if (f) { st.sum += m; st.n++; if (ok) st.cor++; }
+    });
+}
+
+function analyseYt() {
+    const R = S.run, [rms, f] = detect();
+    if (!R.playing) { R.lastSound = performance.now(); return; }
+    const now = (performance.now() - R.playStart) / 1000;
+    if (now < 2 || rms > micThr()) R.lastSound = performance.now();
+    if (breath()) return restart();
+    const sec = Math.floor(now);
+    if (sec !== R.aggKey) { if (R.aggKey >= 2) judge(); else R.agg = {n: 0, ok: 0, perf: 0}; R.aggKey = sec; }
+    const singer = S.mode === "duet" ? (Math.floor(now / SWITCH_S) % 2 ? 2 : 1) : 1;
+    if (singer !== R.singer) { R.singer = singer; R.switchAt = performance.now(); }
+    const m = f ? 69 + 12 * Math.log2(f / 440) : 0;
+    R.live = {m};
+    if (!f) { tuner(null); return; }
+    const cents = (m - Math.round(m)) * 100, ok = Math.abs(cents) <= 20, st = R.stats[singer];
+    tuner(cents, nameOf(m));
+    R.agg.n++;
+    if (ok) R.agg.ok++;
+    if (Math.abs(cents) <= 10) R.agg.perf++;
+    st.tot++; st.sum += m; st.n++;
+    if (ok) st.cor++;
+    R.trail.push({t: now, m, ok, p: singer});
+}
+
+function restart() {
+    stopSong();
+    S.restarts++;
+    $("h-restarts").textContent = S.restarts;
+    const msgs = ["Breathing is optional.", "Lungs are a crutch.", "The song does not wait for oxygen.", "Professionals breathe through their ears.", "Did you think that was a rest?"];
+    overlay(`SILENCE DETECTED<small>${msgs[S.restarts % msgs.length]} Restarting from the top.</small>`);
+    setTimeout(() => { if ($("s-sing").classList.contains("on")) startSong(); }, 2200);
+}
+
+function liveHud() {
+    const R = S.run, tt = totals(R.stats);
+    $("h-note").textContent = R.live && R.live.m ? nameOf(R.live.m) : "-";
+    $("h-vol").textContent = tt.final + "%";
+    return tt;
+}
+
+function render() {
+    const R = S.run;
+    if (!R || R.done) return;
+    if (R.yt) return renderYt();
+    const cv = $("bars"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const now = S.ac.currentTime - R.t0, pps = 150, nowX = W * 0.25;
+    const ms = R.ev.filter((e) => e.m).map((e) => e.m);
+    const lo = Math.min(...ms) - 3, hi = Math.max(...ms) + 3;
+    const y = (m) => H - 20 - (m - lo) / (hi - lo) * (H - 40);
+    const pc = (p) => (p === 0 ? "#ffd34f" : p === 2 ? "#4fb3ff" : "#ff4fa3");
+    g.clearRect(0, 0, W, H);
+    g.strokeStyle = "#1c1838";
+    for (let m = Math.ceil(lo); m <= hi; m++) { g.beginPath(); g.moveTo(0, y(m)); g.lineTo(W, y(m)); g.stroke(); }
+    R.ev.forEach((e) => {
+        if (!e.m) return;
+        const x = nowX + (e.t - now) * pps, w = e.d * pps - 3;
+        if (x + w < 0 || x > W) return;
+        const active = now >= e.t && now < e.t + e.d;
+        g.fillStyle = pc(e.p);
+        g.globalAlpha = e.t + e.d < now ? 0.3 : active ? 1 : 0.75;
+        g.fillRect(x, y(e.m) - 7, w, 14);
+        if (active) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.strokeRect(x, y(e.m) - 7, w, 14); g.lineWidth = 1; }
+    });
+    g.globalAlpha = 1;
+    R.trail.forEach((p) => {
+        const x = nowX + (p.t - now) * pps;
+        if (x < 0) return;
+        g.fillStyle = p.ok ? "#4fffa0" : "#ff5a5a";
+        g.beginPath(); g.arc(x, clamp(y(p.m), 4, H - 4), 3.5, 0, 7); g.fill();
+    });
+    g.strokeStyle = "#fff"; g.beginPath(); g.moveTo(nowX, 0); g.lineTo(nowX, H); g.stroke();
+    if (now < 0) {
+        g.fillStyle = "#fff"; g.font = "900 90px system-ui"; g.textAlign = "center";
+        g.fillText(Math.ceil(-now), W / 2, H / 2 + 30); g.textAlign = "left";
+    }
+    const e = R.ev.find((x) => now >= x.t && now < x.t + x.d) || R.ev.find((x) => x.t >= now) || R.ev[R.ev.length - 1];
+    const L = R.lines[e.li], names = {1: $("n1").value, 2: $("n2").value};
+    const color = L.p === 0 ? "var(--both)" : L.p === 2 ? "var(--p2)" : "var(--p1)";
+    $("who").innerHTML = S.mode === "duet" ? `<span style="color:${color}">${L.p === 0 ? "EVERYBODY" : esc(names[L.p])}</span>` : "";
+    $("lyric").innerHTML = L.notes.filter((n) => n.s).map((n) => {
+        const cls = now >= n.t + n.d ? "done" : now >= n.t ? "cur" : "todo";
+        return `<span class="${cls}">${esc(syl(n.s))}</span>`;
+    }).join("");
+    const nx = R.lines[e.li + 1];
+    $("next").textContent = nx ? nx.notes.map((n) => syl(n.s)).join("") : "";
+    liveHud();
+    requestAnimationFrame(render);
+}
+
+function renderYt() {
+    const R = S.run, cv = $("bars"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const now = R.playing ? (performance.now() - R.playStart) / 1000 : 0, pps = 60, nowX = W * 0.9;
+    const y = (m) => H - 20 - (m - LOW) / (HIGH - LOW) * (H - 40);
+    g.clearRect(0, 0, W, H);
+    g.font = "12px system-ui";
+    for (let p = 0; p <= 100; p += 25) {
+        const yy = y(LOW + p / 100 * (HIGH - LOW));
+        g.strokeStyle = "#1c1838"; g.beginPath(); g.moveTo(0, yy); g.lineTo(W, yy); g.stroke();
+        g.fillStyle = "#5f5888"; g.fillText(p + "% volume", 6, yy - 4);
+    }
+    R.trail.forEach((p) => {
+        const x = nowX - (now - p.t) * pps;
+        if (x < 0) return;
+        g.fillStyle = p.ok ? "#4fffa0" : p.p === 2 ? "#4fb3ff" : "#ff4fa3";
+        g.beginPath(); g.arc(x, clamp(y(p.m), 4, H - 4), 3, 0, 7); g.fill();
+    });
+    const tt = liveHud();
+    if (tt.h) {
+        const yy = H - 20 - tt.h / 100 * (H - 40);
+        g.strokeStyle = "#ffd34f"; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(0, yy); g.lineTo(W, yy); g.stroke(); g.setLineDash([]);
+        g.fillStyle = "#ffd34f"; g.fillText("your average", W - 90, yy - 4);
+    }
+    g.strokeStyle = "#fff"; g.beginPath(); g.moveTo(nowX, 0); g.lineTo(nowX, H); g.stroke();
+    if (S.mode === "duet") {
+        const names = {1: $("n1").value, 2: $("n2").value};
+        const left = Math.ceil(SWITCH_S - (now % SWITCH_S)), flash = R.switchAt && performance.now() - R.switchAt < 1200;
+        $("who").innerHTML = `<span style="color:${R.singer === 2 ? "var(--p2)" : "var(--p1)"};font-size:${flash ? 40 : 18}px">${flash ? "SWITCH! " : ""}${esc(names[R.singer])} is singing (switch in ${left}s)</span>`;
+    } else $("who").textContent = "";
+    $("lyric").textContent = R.playing ? "Sing along. Higher is louder." : "Waiting for YouTube...";
+    $("next").textContent = "Green dots are in tune. The needle shows how far off the nearest note you are.";
+    requestAnimationFrame(render);
+}
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+
+function finish() {
+    stopSong();
+    const tt = totals(S.run.stats), yt = S.run.yt;
+    S.result = tt;
+    const names = [$("n1").value, $("n2").value];
+    $("r-vol").textContent = tt.final + "%";
+    const acc = tt.sc.reduce((a, s) => a + s.acc, 0) / tt.sc.length;
+    $("r-verdict").textContent = acc > 0.7 ? "Conservatory material. The neighbours are applauding through the wall."
+        : acc > 0.45 ? "Respectable. Your cat left the room, but calmly."
+        : acc > 0.2 ? "That was technically singing."
+        : `That was a crime against "${S.song.title}".`;
+    let rows = `<tr><th>Singer</th><th>Average pitch</th><th>Height</th><th>${yt ? "Intonation" : "Accuracy"}</th><th>Bonus</th></tr>`;
+    tt.sc.forEach((s, i) => {
+        rows += `<tr><td>${esc(names[i])}</td><td>${s.mean ? nameOf(s.mean) + " (" + Math.round(hz(s.mean)) + " Hz)" : "silence"}</td><td>${Math.round(s.h)}%</td><td>${Math.round(s.acc * 100)}%</td><td>+${s.bonus}</td></tr>`;
+    });
+    if (tt.sc.length > 1) rows += `<tr><td><b>Duet average</b></td><td></td><td><b>${Math.round(tt.h)}%</b></td><td></td><td><b>+${tt.bonus}</b></td></tr>`;
+    rows += `<tr><td>Best combo</td><td colspan="4">${S.run.best}</td></tr><tr><td>Breathing restarts</td><td colspan="4">${S.restarts}</td></tr>`;
+    if (Math.round(tt.h) + tt.bonus > 100) rows += `<tr><td colspan="5" class="small">Capped at 100%. The extra bonus has been donated to the judges.</td></tr>`;
+    $("r-table").innerHTML = rows;
+    show("s-result");
+}
+
+function ovation() {
+    show("s-ovation");
+    const need = S.result.final;
+    $("o-need").textContent = need;
+    $("o-need2").textContent = need;
+    let count = 0, last = 0, lastClap = performance.now(), avg = 0.01, applied = false, extra = 0, doneAt = 0;
+    const msg = (t) => ($("o-msg").textContent = t);
+    const upd = () => {
+        $("o-count").textContent = count;
+        $("clapbar").firstChild.style.width = (need ? clamp(count / need * 100, 0, 100) : 100) + "%";
+    };
+    upd();
+    if (need === 0) { msg("Zero claps required. The silence is deafening. Applied."); return setTimeout(() => done(0), 1800); }
+    const iv = setInterval(() => {
+        S.an.getFloatTimeDomainData(S.buf);
+        let pk = 0;
+        for (const v of S.buf) pk = Math.max(pk, Math.abs(v));
+        const now = performance.now();
+        if (pk > clapThr() && pk > avg * 3.5 && now - last > 130) {
+            last = lastClap = now;
+            if (!applied) { count++; upd(); msg(count < need * 0.3 ? "Polite applause..." : count < need * 0.7 ? "The crowd is warming up!" : "THEY LOVE YOU"); }
+            else { extra++; msg(`Encore clap detected: +${extra}`); }
+        }
+        avg = avg * 0.9 + pk * 0.1;
+        if (!applied && now - lastClap > BORED_MS && count > 0) { count = 0; lastClap = now; upd(); msg("The audience got bored and sat down. Start over."); }
+        if (!applied && count >= need) { applied = true; doneAt = now; msg("Standing ovation achieved! (Careful, extra claps count as encores.)"); }
+        if (applied && now - doneAt > 2000) { clearInterval(iv); done(Math.min(100, need + extra), extra); }
+    }, 20);
+}
+
+function done(v, extra = 0) {
+    setVol(v);
+    $("d-vol").textContent = v + "%";
+    $("osvol").firstChild.style.width = v + "%";
+    $("d-msg").textContent = extra ? `Includes ${extra} encore clap${extra > 1 ? "s" : ""}. You should have stopped clapping.` : v === 100 ? "Maximum volume. Your coworkers will remember this day." : "Volume successfully changed. That only took a full performance.";
+    show("s-done");
+}
+
+function testSound() {
+    const g = S.ac.createGain(), t = S.ac.currentTime + 0.05;
+    g.gain.value = S.vol / 100;
+    g.connect(S.ac.destination);
+    [72, 76, 79, 84].forEach((m, i) => playNote(g, hz(m), t + i * 0.15, 0.3, "triangle", 0.4));
+}
+
+function sing() { S.restarts = 0; $("h-restarts").textContent = 0; show("s-sing"); startSong(); }
+
+$("go").onclick = async () => {
+    try { await initAudio(); } catch (err) { $("go").textContent = "Microphone required. You cannot escape the singing. Try again."; return; }
+    if (S.ac.state === "suspended") await S.ac.resume();
+    drawWheel();
+    show("s-wheel");
+};
+$("spin").onclick = spin;
+$("respin").onclick = spin;
+$("sing").onclick = sing;
+$("retry").onclick = sing;
+$("quit").onclick = () => { stopSong(); overlay(""); show("s-wheel"); };
+$("ovation").onclick = ovation;
+$("test").onclick = testSound;
+$("again").onclick = () => { $("songcard").style.display = "none"; show("s-wheel"); };
+drawWheel();
+</script>
+</body>
+</html>
